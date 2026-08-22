@@ -178,6 +178,7 @@ class FlaskApp:
             try:
                 # 获取模块列表
                 module_set = self.module_manager.get_all_modules()
+                registered = self.config_manager.get_registered_configs()
 
                 modules = []
                 
@@ -185,7 +186,8 @@ class FlaskApp:
                     # 统计该模块的配置项数量
                     modules.append({
                         'name': module,
-                        'display_name': module
+                        'display_name': module,
+                        'config_count': len(registered.get(module, []))
                     })
                 
                 return jsonify({
@@ -276,8 +278,7 @@ class FlaskApp:
         #print(f"访问地址: http://{host}:{port}")
         #print(f"调试模式: {debug}")
 
-        flask_thread = threading.Thread(target=self.app.run, kwargs={'host':host, 'port':port, 'debug':debug})
+        self.host, self.port = host, port
+        flask_thread = threading.Thread(target=self.app.run, kwargs={'host':host, 'port':port, 'debug':debug, 'use_reloader':False})
         flask_thread.daemon = True  # 设置为守护线程，这样当主线程退出时，Flask线程也会退出
         flask_thread.start()
-        
-        self.app.run(host=host, port=port, debug=debug)

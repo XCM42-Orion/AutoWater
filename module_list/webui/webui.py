@@ -8,6 +8,7 @@ import threading
 
 import json
 import os
+from copy import deepcopy
 from typing import Any, Dict
 
 import module_list.webui.flask_app as flask_app
@@ -70,19 +71,47 @@ class ConfigManager:
         return self.config.raw_config
     
     def update_config(self, new_config: Dict[str, Any]):
-        success = True
-        for name, value in new_config.items():
-            if not self.config.update_config_value(name, value):
-                success = False
-        
-        if success:
-            self.config.dump_config()
-        
-        return success
+        """Apply a complete config snapshot atomically.
+
+        The WebUI submits nested objects (for example ``heartflow_settings``)
+        as a whole.  Updating registered leaves one by one used to reload the
+        file on every field and silently discard changes made to an earlier
+        nested object.  Merge once, refresh registered attributes from the
+        merged tree, then write once.
+        """
+        if not isinstance(new_config, dict):
+            return False
+
+        raw = deepcopy(self.config.raw_config or {})
+        raw.update(deepcopy(new_config))
+        self.config.raw_config = raw
+
+        def read_path(path):
+            value = raw
+            for part in path.split('.'):
+                if not isinstance(value, dict) or part not in value:
+                    return None
+                value = value[part]
+            return value
+
+        for info in self.config.registered_config:
+            value = read_path(info.path)
+            if value is None:
+                continue
+            # Reuse the config module's type conversion without persisting per
+            # field; dump_config below performs the single durable write.
+            self.config.update_config_value(info.name, value, persist=False)
+
+        self.config.dump_config(reload=False)
+        return True
     
     def get_value(self, name: str, default: Any = None) -> Any:
         """获取指定配置值，支持点表示法访问嵌套字典"""
         return self.config.get_config(name)
+
+    def update_value(self, name: str, value: Any) -> bool:
+        """Persist one registered setting for legacy API callers."""
+        return self.config.update_config_value(name, value)
     
     def get_registered_configs(self):
         """获取所有注册的配置项，按模块分组"""

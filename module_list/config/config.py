@@ -22,6 +22,9 @@ class config(Module):
         
         self.register_config('target_groups')
         self.register_config('napcat_url')
+        self.register_config('protocol_endpoints', default=[])
+        self.register_config('websocket_host', default='127.0.0.1')
+        self.register_config('websocket_port', default=3001, type=int)
 
         
 
@@ -79,7 +82,7 @@ class config(Module):
             pass
         return super().__setattr__(name, value)
 
-    def update_config_value(self, name, value):
+    def update_config_value(self, name, value, persist=True):
         """更新单个配置值"""
         #这是留给webui的接口
         try:
@@ -118,7 +121,8 @@ class config(Module):
             setattr(self, name, value)
             
             # 保存到文件
-            self.dump_config()
+            if persist:
+                self.dump_config()
             
             return True
         except Exception as e:
@@ -155,15 +159,16 @@ class config(Module):
         
         return module_configs
     
-    def dump_config(self):
+    def dump_config(self, reload=True):
         if not self.load_succeeded:
             return
 
 
         config_path="config.json"
 
-        with open(config_path, "r", encoding='utf-8') as f:
-            self.raw_config = json.load(f)
+        if reload:
+            with open(config_path, "r", encoding='utf-8') as f:
+                self.raw_config = json.load(f)
 
         for info in self.registered_config:
             path = info.path
@@ -248,8 +253,8 @@ self.repeat_possibility = config.get("repeat_possibility", 0)
         self.emoji_threshold_reply = config.get("emoji_threshold_reply", [])
         self.emoji_threshold_reply_possibility = config.get("emoji_threshold_reply_possibility", 0)'''
 
-    def register_config(self, name, path='', module=None, default=None,type=None):
-        if name in self.name_list:
+    def register_config(self, name, path='', module=None, default=None, type=None, description=''):
+        if name in self.name_list or any(info.name == name and (path or name) == info.path for info in self.registered_config):
             return
 
 
@@ -273,6 +278,7 @@ self.repeat_possibility = config.get("repeat_possibility", 0)
 
         config_info = configInfo(name, path, module, type, default)
         config_info.default = default
+        config_info.description = description
 
         self.registered_config.append(config_info)
 

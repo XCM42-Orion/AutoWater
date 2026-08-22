@@ -7,11 +7,19 @@ async def main():
     with open('config.json', "r", encoding='utf-8') as f:
             config = json.load(f)
 
-    napcat_url = config.get('napcat_url')
-    target_groups = config.get('target_groups')
+    endpoints = config.get('protocol_endpoints')
+    if not endpoints:
+        # Migrate the old embedded OneBot client setting in memory.
+        endpoints = [{
+            'id': 'onebot-1', 'protocol': 'onebot_v11',
+            'host': config.get('websocket_host', '127.0.0.1'),
+            'port': config.get('websocket_port', 3001),
+            'path': '/', 'enabled': True,
+            'target_groups': config.get('target_groups', [])
+        }]
     
     # 创建WebSocket客户端
-    client = WebSocketClient(napcat_url, target_groups)
+    client = WebSocketClient(endpoints)
     
     # 连接并运行
     Logger().debug("Autowater已启动，正在连接WebSocket...")

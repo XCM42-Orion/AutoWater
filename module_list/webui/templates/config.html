@@ -1,263 +1,104 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoWater 配置管理</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AutoWater · 控制台</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
-    <!-- 顶部菜单栏 -->
-    <nav class="top-menu">
-        <div class="menu-container">
-            <button class="menu-toggle" id="menu-toggle">
-                <i class="fas fa-bars"></i>
-            </button>
-            
-            <div class="menu-brand">
-                <i class="fas fa-tint"></i>
-                <span>AutoWater</span>
-            </div>
-            
-            <nav class="menu-nav" id="main-nav">
-                <ul>
-                    <li><a href="#" class="active"><i class="fas fa-sliders-h"></i>配置</a></li>
-                    <li><a href="#"><i class="fas fa-cube"></i>模块</a></li>
-                    <li><a href="#"><i class="fas fa-tasks"></i>任务</a></li>
-                    <li><a href="#"><i class="fas fa-history"></i>日志</a></li>
-                    <li><a href="#"><i class="fas fa-chart-line"></i>监控</a></li>
-                    <li><a href="#"><i class="fas fa-cog"></i>系统设置</a></li>
-                    <li><a href="#"><i class="fas fa-question-circle"></i>帮助</a></li>
-                </ul>
-            </nav>
-            
-            <div class="menu-user">
-                <div class="user-info">
-                    <div class="user-avatar">
-                        <i class="fas fa-user"></i>
-                    </div>
-                    <span>管理员</span>
-                </div>
-                <button class="btn" style="background: rgba(255,255,255,0.1); color: white; border: none;">
-                    <i class="fas fa-sign-out-alt"></i>
-                </button>
-            </div>
+<body class="config-page">
+<div class="shell">
+    <header class="topbar">
+        <div>
+            <span class="eyebrow">AUTOWATER</span>
+            <h1>控制台</h1>
         </div>
-    </nav>
-    
-    <!-- 原来的应用容器 -->
-    <div class="app-container">
-        <!-- 侧边栏 -->
-        <aside class="sidebar">
-            <!-- 侧边栏内容保持不变 -->
-            <div class="sidebar-header">
-                <h2><i class="fas fa-cogs"></i> AutoWater</h2>
-                <p class="app-version">配置管理面板</p>
-            </div>
-            
-            <div class="sidebar-content">
-                <div class="modules-section">
-                    <h3><i class="fas fa-cube"></i> 模块列表</h3>
-                    <div class="module-list" id="module-list">
-                        <div class="loading-modules">
-                            <i class="fas fa-spinner fa-spin"></i> 加载模块中...
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="quick-actions">
-                    <h3><i class="fas fa-bolt"></i> 快捷操作</h3>
-                    <button class="btn btn-block" id="refresh-all-btn">
-                        <i class="fas fa-sync-alt"></i> 刷新所有
-                    </button>
-                    <button class="btn btn-block btn-primary" id="save-all-btn">
-                        <i class="fas fa-save"></i> 保存全部
-                    </button>
-                </div>
-                
-                <div class="system-info">
-                    <h3><i class="fas fa-info-circle"></i> 系统信息</h3>
-                    <div class="info-item">
-                        <span>配置项总数:</span>
-                        <strong id="total-config-count">0</strong>
-                    </div>
-                    <div class="info-item">
-                        <span>模块数量:</span>
-                        <strong id="module-count">0</strong>
-                    </div>
-                    <div class="info-item">
-                        <span>状态:</span>
-                        <span class="status-indicator healthy" id="system-status">运行中</span>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="sidebar-footer">
-                <p>AutoWater &copy; 2023</p>
-            </div>
-        </aside>
-        
-        <!-- 主内容区 -->
-        <main class="main-content">
-            <!-- 主内容区保持不变 -->
-            <header class="main-header">
-                <div class="header-left">
-                    <h1 id="current-module-title">请选择模块</h1>
-                    <p class="module-description" id="current-module-description">从左侧选择模块以查看和编辑配置</p>
-                </div>
-                <div class="header-actions">
-                    <div class="search-box">
-                        <i class="fas fa-search"></i>
-                        <input type="text" id="config-search" placeholder="搜索配置项...">
-                    </div>
-                    <button class="btn" id="export-json-btn">
-                        <i class="fas fa-download"></i> 导出JSON
-                    </button>
-                </div>
-            </header>
-            
-            <div class="content-wrapper">
-                <!-- 配置项列表 -->
-                <div class="config-section">
-                    <div class="section-header">
-                        <h2><i class="fas fa-sliders-h"></i> 配置项</h2>
-                        <div class="section-actions">
-                            <button class="btn btn-secondary" id="reset-module-btn">
-                                <i class="fas fa-undo"></i> 重置模块
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="config-container" id="config-container">
-                        <div class="empty-state">
-                            <i class="fas fa-cogs fa-3x"></i>
-                            <h3>未选择模块</h3>
-                            <p>请从左侧模块列表中选择一个模块来查看和编辑配置</p>
-                        </div>
-                    </div>
-                    
-                    <div class="config-actions" id="config-actions" style="display: none;">
-                        <button class="btn btn-primary" id="apply-changes-btn">
-                            <i class="fas fa-check"></i> 应用更改
-                        </button>
-                        <button class="btn" id="cancel-changes-btn">
-                            取消
-                        </button>
-                        <span class="unsaved-changes" id="unsaved-count">0 项未保存</span>
-                    </div>
-                </div>
-                
-                <!-- JSON编辑器 -->
-                <div class="json-section">
-                    <div class="section-header">
-                        <h2><i class="fas fa-code"></i> JSON 编辑器</h2>
-                        <div class="section-actions">
-                            <button class="btn" id="validate-json-btn">
-                                <i class="fas fa-check"></i> 验证
-                            </button>
-                            <button class="btn btn-primary" id="apply-json-btn">
-                                <i class="fas fa-play"></i> 应用
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="json-editor-container">
-                        <textarea id="json-editor" class="json-editor" placeholder="{}"></textarea>
-                        <div class="json-info">
-                            <i class="fas fa-info-circle"></i>
-                            <span>编辑完整的JSON配置，点击"应用"按钮生效</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- 操作日志 -->
-                <div class="log-section">
-                    <div class="section-header">
-                        <h2><i class="fas fa-history"></i> 操作日志</h2>
-                        <div class="section-actions">
-                            <button class="btn" id="clear-log-btn">
-                                <i class="fas fa-trash"></i> 清空
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="log-container" id="log-container">
-                        <div class="log-entry info">
-                            <div class="log-time">[系统启动]</div>
-                            <div class="log-message">配置管理面板已就绪</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-    </div>
-    
-    <!-- 消息提示框 -->
-    <div id="toast" class="toast"></div>
-    
-    <!-- JSON预览模态框 -->
-    <div id="json-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>JSON 配置预览</h3>
-                <button class="modal-close" id="close-json-modal">&times;</button>
-            </div>
-            <div class="modal-body">
-                <pre id="json-preview"></pre>
-            </div>
-            <div class="modal-footer">
-                <button class="btn" id="copy-json-btn">
-                    <i class="fas fa-copy"></i> 复制到剪贴板
-                </button>
-                <button class="btn btn-primary" id="download-json-btn">
-                    <i class="fas fa-download"></i> 下载文件
-                </button>
-            </div>
+        <div class="health">
+            <span class="health-status"><i></i> 服务正常</span>
+            <a href="/module">模块管理 <span aria-hidden="true">→</span></a>
         </div>
-    </div>
+    </header>
 
-    <script src="{{ url_for('static', filename='js/config.js') }}"></script>
-    <script>
-        // 顶部菜单交互
-        document.addEventListener('DOMContentLoaded', function() {
-            const menuToggle = document.getElementById('menu-toggle');
-            const mainNav = document.getElementById('main-nav');
-            
-            if (menuToggle) {
-                menuToggle.addEventListener('click', function() {
-                    mainNav.classList.toggle('active');
-                });
-            }
-            
-            // 为菜单项添加点击事件
-            const menuItems = document.querySelectorAll('.menu-nav a');
-            menuItems.forEach(item => {
-                item.addEventListener('click', function(e) {
-                    // 移除所有active类
-                    menuItems.forEach(i => i.classList.remove('active'));
-                    // 为当前点击项添加active类
-                    this.classList.add('active');
-                    
-                    // 在移动端点击后关闭菜单
-                    if (window.innerWidth <= 1024) {
-                        mainNav.classList.remove('active');
-                    }
-                    
-                    // 这里可以添加页面切换逻辑
-                    console.log('切换到: ' + this.textContent.trim());
-                });
-            });
-            
-            // 点击页面其他地方关闭移动端菜单
-            document.addEventListener('click', function(e) {
-                if (window.innerWidth <= 1024 && 
-                    !e.target.closest('.menu-nav') && 
-                    !e.target.closest('.menu-toggle')) {
-                    mainNav.classList.remove('active');
-                }
-            });
-        });
-    </script>
+    <main>
+        <section class="hero">
+            <div>
+                <p class="eyebrow">运行配置</p>
+                <h2>把每一项行为调成你想要的样子</h2>
+                <p>协议端负责接入消息，AutoWater 负责统一处理。左侧选择功能分组，普通列表可以直接添加、编辑和删除。</p>
+            </div>
+            <button id="save" class="primary" type="button">保存全部配置</button>
+        </section>
+
+        <section class="panel protocol-panel">
+            <div class="panel-title">
+                <div>
+                    <p class="eyebrow">协议端管理器</p>
+                    <h2>接入端点</h2>
+                    <p>OneBot V11 端主动连接这里的 WebSocket 服务。可以同时配置多个端点，未来可扩展其他协议适配器。</p>
+                </div>
+                <button id="add-endpoint" class="secondary" type="button"><span aria-hidden="true">＋</span> 添加协议端</button>
+            </div>
+            <div id="endpoints" class="endpoint-grid" aria-live="polite"></div>
+        </section>
+
+        <section class="panel scope-panel">
+            <div class="panel-title">
+                <div>
+                    <p class="eyebrow">消息范围</p>
+                    <h2>目标群组</h2>
+                    <p>只处理这些群的消息。留空表示不限制群组；点击添加即可录入多个群号。</p>
+                </div>
+            </div>
+            <div id="target-groups" class="chip-editor" data-path="target_groups"></div>
+        </section>
+
+        <section class="panel settings-panel">
+            <div class="panel-title settings-heading">
+                <div>
+                    <p class="eyebrow">功能参数</p>
+                    <h2>按分组配置</h2>
+                    <p>选择左侧标签查看对应参数。概率统一使用 0～1 的小数，例如 0.1 表示 10%。</p>
+                </div>
+                <span id="dirty-indicator" class="dirty-indicator" aria-live="polite"></span>
+            </div>
+
+            <div class="settings-layout">
+                <nav id="settings-tabs" class="settings-tabs" aria-label="功能参数分组"></nav>
+                <div id="settings" class="settings-panes" aria-live="polite"></div>
+            </div>
+
+            <details class="advanced-json">
+                <summary>高级：查看或编辑完整 JSON（普通配置无需使用）</summary>
+                <p>只有需要迁移整份配置或编辑暂未提供表单的字段时才使用这里。应用前会校验 JSON 格式。</p>
+                <textarea id="json" rows="12" spellcheck="false" aria-label="完整 JSON 配置"></textarea>
+                <div class="advanced-actions">
+                    <button id="refresh-json" class="secondary" type="button">从表单刷新 JSON</button>
+                    <button id="apply-json" class="secondary" type="button">校验并应用 JSON</button>
+                </div>
+            </details>
+        </section>
+    </main>
+</div>
+
+<div id="list-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="list-modal-title">
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">列表项</p>
+                <h2 id="list-modal-title">添加项目</h2>
+            </div>
+            <button class="modal-close" type="button" data-close-modal aria-label="关闭">×</button>
+        </div>
+        <form id="list-form" class="modal-form"></form>
+        <div class="modal-footer">
+            <button class="secondary" type="button" data-close-modal>取消</button>
+            <button id="list-submit" class="primary modal-submit" type="submit" form="list-form">保存项目</button>
+        </div>
+    </section>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ url_for('static', filename='js/config.js') }}"></script>
 </body>
 </html>

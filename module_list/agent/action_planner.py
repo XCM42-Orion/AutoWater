@@ -43,4 +43,6 @@ class ActionPlanner:
         self.action_list: List[AgentAction] = []
 
     async def plan(self) -> Tuple[str, str]:
+        """Return the next action; planner implementation is optional."""
+        return "", ""
 

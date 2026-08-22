@@ -63,6 +63,10 @@ class Message:
 
             #是否具有group_id
             self.has_group_id = False
+            self.protocol = 'internal'
+            self.endpoint_id = None
+            self.group_id = None
+            self.source = None
 
             #消息修饰器
             self.decorator = []
@@ -83,6 +87,10 @@ class Message:
 
                 self.data = None
                 self.has_group_id = False
+                self.protocol = 'internal'
+                self.endpoint_id = None
+                self.group_id = None
+                self.source = None
             elif isinstance(args[0], Message): #传入Message对象初始化（复制构造）
                 self.content = args[0].content
 
@@ -92,6 +100,10 @@ class Message:
 
                 self.data = args[0].data
                 self.has_group_id = args[0].has_group_id
+                self.protocol = getattr(args[0], 'protocol', 'internal')
+                self.endpoint_id = getattr(args[0], 'endpoint_id', None)
+                self.group_id = getattr(args[0], 'group_id', None)
+                self.source = getattr(args[0], 'source', None)
                 
             elif isinstance(args[0], dict):   #直接传入payload
                 self.text = ''
@@ -105,6 +117,10 @@ class Message:
 
                 self.data = None
                 self.has_group_id = False
+                self.protocol = 'internal'
+                self.endpoint_id = None
+                self.group_id = None
+                self.source = None
 
             elif isinstance(args[0], list):   #一堆component组成的list初始化
                 self.text = ''
@@ -121,6 +137,10 @@ class Message:
 
                 self.data = None
                 self.has_group_id = False
+                self.protocol = 'internal'
+                self.endpoint_id = None
+                self.group_id = None
+                self.source = None
         
         elif len(args) == 4: #传入完整消息数据初始化
             user_id, message_id, nickname, data = args
@@ -133,6 +153,10 @@ class Message:
 
             self.data = data
             self.has_group_id = False
+            self.protocol = 'onebot_v11'
+            self.endpoint_id = None
+            self.group_id = data.get('group_id') if isinstance(data, dict) else None
+            self.source = None
             self.parse_message()
             self.update_payload()
             
@@ -183,6 +207,11 @@ class Message:
 class SystemModule(Module):
     pass
 
+
+# Public name used by protocol adapters and future integrations.  Keeping the
+# alias preserves compatibility with existing modules importing ``Message``.
+InternalMessage = Message
+
 # 修改 MessageHandler 以使用优先级系统
 class MessageHandler:
     def __init__(self, websocket, module_handler, target_groups):
@@ -232,7 +261,13 @@ class MessageHandler:
             self.logger.debug("发送信息:" + str(event.data[1]))
             self.logger.warning("注意，现在debug_flag=True，消息发送已被拦截。若要启动消息发送，请在logger.py修改debug_flag为False")
         else:
-            asyncio.create_task(self.websocket.send(json.dumps(event.data[1].payload)))
+            message = event.data[1]
+            origin = getattr(getattr(event.data[0], 'event', None), 'data', None)
+            websocket = (getattr(message, 'source', None)
+                         or getattr(origin, 'source', None)
+                         or self.websocket)
+            if websocket is not None:
+                asyncio.create_task(websocket.send(json.dumps(message.payload)))
     
     async def _send_message_single_group(self, module: Module, text:str|Message, group_id: str|int,proxy=None):
         """发送消息到WebSocket"""
@@ -296,13 +331,13 @@ class MessageHandler:
     def set_websocket(self, websocket):
         self.websocket = websocket
     
-    async def process_message(self, data):
+    async def process_message(self, data, websocket=None, adapter=None, endpoint=None):
         """处理收到的消息"""
         # Napcat 近期可能发送 message_sent，需要一并接受
         accept_message_type = ['message', 'message_sent']
         if (data.get("post_type") in accept_message_type and data.get("message_type") == "group") or data.get("post_type") == "notice":       
             group_id = data.get("group_id")
-            if group_id not in self.group_ids:
+            if self.group_ids and str(group_id) not in {str(g) for g in self.group_ids}:
                 return
             
             self.self_id = str(data.get("self_id"))
@@ -314,7 +349,8 @@ class MessageHandler:
             else:
                 nickname = data["sender"]["card"] or data["sender"]["nickname"]
 
-            message = Message(user_id, message_id, nickname, data)
+            message = adapter.normalize(data, endpoint or getattr(self, 'endpoint', None)) if adapter else Message(user_id, message_id, nickname, data)
+            message.source = websocket or self.websocket
             self.messages[message_id] = message
             # 事件广播
             if data.get("post_type") in accept_message_type:

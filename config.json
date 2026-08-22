@@ -99,6 +99,19 @@
     "emoji_possibility": 0.5,
     "random_reply_possibility": 0.015,
     "napcat_url": "ws://127.0.0.1:3001/",
+    "websocket_host": "127.0.0.1",
+    "websocket_port": 3001,
+    "protocol_endpoints": [
+        {
+            "id": "onebot-1",
+            "protocol": "onebot_v11",
+            "host": "127.0.0.1",
+            "port": 3001,
+            "path": "/",
+            "enabled": true,
+            "target_groups": [1090592070]
+        }
+    ],
     "repeat_possibility": 0.0,
     "at_possibility": 0.01,
     "ated_reply_possibility": 0,
