@@ -286,3 +286,16 @@
 - 更新了 `Readme.md` 。
 
 - 增加了 Autowater 配置指南（ `deploy.md` ）。
+
+## v1.6.0-Beta-2 "Beyond the Terminal" - 2026/8/22
+
+**Noted: 本版本为预览版，可能出现一些错误和未知的Bug。更新到本版本前请备份好原来的版本。**
+
+### Changed
+
+- refactor: 更改了原有的协议端管理结构，将协议端更改为统一的协议端管理器 + 不同接口的结构。
+
+- 将 Autowater 更改为 Websocket 服务端。
+
+- 重构了 WebUI 界面。
+

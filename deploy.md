@@ -29,7 +29,7 @@
 
 ## 配置 Napcat WebSocket 服务端
 
-根据 Napcat 文档，登录后在 Napcat WebUI 新建 WebSocket 服务器：
+根据 Napcat 文档，登录后在 Napcat WebUI 新建 WebSocket 客户端：
 
 - `token` 留空
 
@@ -50,7 +50,7 @@ Autowater 提供了丰富的配置项。你可以使用 Web UI 配置 Autowater 
 | 字段名 | 类型 | 描述 | 
 |-|-|-|
 | `target_groups` | `list` | 启用 Autowater 回复的群号，每个群号是一个整数。可以配置多个群号。
-| `napcat_url` | `string` | Napcat 服务器的 url 。|
+| `napcat_url` | `string` | Napcat 客户端的 url 。|
 
 ### 消息处理配置
 
